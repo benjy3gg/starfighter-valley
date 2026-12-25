@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Valley run reference sheet</title>
+<meta name="description" content="A flyable, film-style autumn valley chase in three.js, with the notes, palette and numbers behind it.">
+<style>
+:root{color-scheme:dark;--bg:#20211b;--deep:#171812;--ink:#f3eee2;--soft:#c3bcaa;--gold:#e0a845;--haze:#5f6879}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Barlow",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Semi Condensed","Barlow",system-ui,sans-serif;line-height:1.05;margin:0;font-weight:700;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,50px)}h2{font-size:clamp(28px,3.6vw,40px)}h3{font-size:20px;line-height:1.2}
+p{margin:0;max-width:66ch}a{color:inherit;text-underline-offset:3px}
+.band{padding:clamp(36px,5vw,68px) max(5vw,16px)}.in{max-width:1240px;margin:auto;display:grid;gap:26px}
+button{font:600 16px "Barlow",system-ui,sans-serif;min-height:44px;padding:0 16px;border:0;border-radius:4px;background:#171812cc;color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--gold);color:#1d1606}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+canvas,img{display:block;max-width:100%}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@700&family=Barlow:wght@400;600&display=swap">
+</head><body>
+
+<style>
+#top{position:relative;height:min(94vh,900px);min-height:540px;background:#8d96a5 url(img/valley.jpg) center/cover;overflow:hidden}
+#sky{position:absolute;inset:0;width:100%;height:100%;user-select:none;-webkit-user-select:none}
+#top::before{content:"";position:absolute;inset:0 0 auto;height:200px;background:linear-gradient(#1c1d17b0,#1c1d1700);z-index:1;pointer-events:none}#ttl{z-index:2}
+@media(max-width:480px){#bar button{padding-left:8px!important;padding-right:8px!important}#bar>div{gap:4px!important}#bar>div:first-child{flex-wrap:wrap}}
+#hdrv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#top.fly #sky{touch-action:none;cursor:crosshair}
+#ttl{position:absolute;left:max(5vw,16px);right:16px;top:22px;pointer-events:none;text-shadow:0 1px 14px #0009;display:grid;gap:8px}
+#ttl p{max-width:44ch}
+#top.fly #ttl,#top.fly::before{visibility:hidden}
+#bar{position:absolute;left:max(5vw,16px);right:max(5vw,16px);bottom:16px;display:grid;gap:8px}#bar div{display:flex;gap:8px}#bar .scroll{overflow-x:auto;scrollbar-width:none;margin-right:calc(-1*max(5vw,16px));padding:2px}#bar button{flex:none}
+#take{background:var(--gold);color:#1d1606}#boost{display:none;touch-action:none}#top.fly #boost{display:block}
+#msg{position:absolute;left:max(5vw,16px);bottom:124px;max-width:36ch;text-shadow:0 1px 8px #000}
+
+</style>
+<header id="top"><canvas id="sky" aria-label="Live 3D scene of the valley with the ship flying through it"></canvas><canvas id="hdrv" hidden aria-hidden="true"></canvas>
+<div id="ttl"><h1>Valley run reference sheet</h1><p>Everything needed to build a small three.js flight game that feels like a big-screen chase. This scene is live.</p></div>
+<button id="unfilm">Exit full screen</button><div id="fps" hidden></div><div id="msg" role="status">Growing the forest…</div>
+<div id="bar"><div><button id="take">Take the stick</button><button id="boost">Boost</button><button id="fire" aria-pressed="true">Fighters</button><button id="hdr" aria-pressed="false">HDR</button><button id="opt" aria-expanded="false" aria-controls="panel">Options</button></div>
+<div class="scroll"><button id="film">Full screen</button><button class="v" id="v-cinema" data-v="cinema" aria-pressed="true">Film cuts</button><button class="v" id="v-chase" data-v="chase" aria-pressed="false">Chase</button><button class="v" id="v-nose" data-v="nose" aria-pressed="false">Cockpit</button><button class="v" id="v-side" data-v="side" aria-pressed="false">Over shoulder</button><button class="v" id="v-pilot" data-v="pilot" aria-pressed="false">Pilot</button><button class="v" id="v-foepit" data-v="foepit" aria-pressed="false">Pursuer cockpit</button><button class="v" id="v-rear" data-v="rear" aria-pressed="false">Look back</button><button class="v" id="v-wing" data-v="wing" aria-pressed="false">Wing</button><button class="v" id="v-crane" data-v="crane" aria-pressed="false">Crane</button><button class="v" id="v-hunter" data-v="hunter" aria-pressed="false">Pursuer</button><button class="v" id="v-tree" data-v="treetop" aria-pressed="false">Ground</button></div></div>
+<section id="panel" hidden aria-label="Visual options"><div class="ph"><h2>Options</h2><button id="opx">Close</button></div><p id="stat" role="status"></p><div id="rows"></div><button id="ore">Reset to automatic</button></section></header>
+<style>
+#panel{position:absolute;z-index:5;inset:0 0 0 auto;width:min(420px,100%);overflow-y:auto;overscroll-behavior:contain;background:#171812f2;padding:16px max(16px,env(safe-area-inset-right,0px)) 28px 16px;touch-action:pan-y}
+#panel[hidden]{display:none}#panel h2{font-size:28px}#panel h3{margin:22px 0 4px;color:var(--gold)}.ph{display:flex;justify-content:space-between;align-items:center;gap:12px}#panel button{background:#33352b}#stat{color:var(--soft);font-size:15px;margin:6px 0 0;min-height:3em}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,150px);gap:12px;align-items:center;min-height:48px;border-bottom:1px solid #ffffff17}.row label{line-height:1.25}
+.row select{width:100%;min-height:44px;font:600 16px "Barlow",system-ui,sans-serif;color:var(--ink);background:#33352b;border:0;border-radius:4px;padding:0 10px}.row input[type=range]{width:100%;height:44px;accent-color:var(--gold)}
+.row input[type=checkbox]{justify-self:end;width:26px;height:26px;margin:9px 0;accent-color:var(--gold)}.row output{color:var(--soft);font-size:15px;display:block}#ore{margin-top:20px;width:100%}
+#fps{position:absolute;z-index:3;right:12px;top:10px;font:600 15px "Barlow",system-ui,sans-serif;background:#171812c0;padding:3px 8px;border-radius:4px;pointer-events:none}#fps[hidden]{display:none}
+#unfilm{display:none}
+html.film,html.film body{overflow:hidden;background:#000}
+html.film #top{position:fixed;z-index:50;left:0;top:0;width:100vw;height:100vh;height:100dvh;min-height:0;background:#000;touch-action:none}
+html.film #top.turn{transform-origin:0 0;transform:translateX(var(--w)) rotate(90deg)}
+html.film #ttl,html.film #bar,html.film #msg,html.film #panel,html.film #fps,html.film #top::before{display:none}
+html.film #unfilm{display:block;position:absolute;z-index:3;right:20px;top:20px;opacity:0;pointer-events:none;transition:opacity .3s}
+html.film #top.wake #unfilm{opacity:1;pointer-events:auto}html.film #top:not(.wake){cursor:none}
+</style>
+
+<style>
+#shots{background:var(--deep)}
+.shot{display:grid;gap:14px 34px;align-items:center}
+.shot img{width:100%;height:auto;aspect-ratio:2.4;object-fit:cover}
+.shot div{display:grid;gap:8px}.shot p{color:var(--soft)}
+@media(min-width:860px){.shot{grid-template-columns:1.7fr 1fr}.shot:nth-of-type(even) img{order:2}.shot:nth-of-type(even){grid-template-columns:1fr 1.7fr}}
+</style>
+<section class="band" id="shots"><div class="in"><h2>What makes the chase work</h2>
+<p>Five frames from the scene above, and the idea each one is built on.</p>
+<article class="shot"><img src="img/low.jpg" alt="Ship banking between dark trees with a burning clearing behind it" loading="lazy"><div><h3>Fly in the trees, not over them</h3><p>The ship sits level with the treetops and the near forest is almost black. Speed comes from that dark, smeared foreground, while the lit gold band further off stays readable.</p></div></article>
+<article class="shot"><img src="img/valley.jpg" alt="Wide view down the valley past the ship, shaded cliffs on the left, sunlit forest on the right" loading="lazy"><div><h3>The valley is a V with a bright notch</h3><p>Two walls cross at the far end and pale haze fills the gap. That notch is the player's compass. One slope is in warm sun and the other in cool shade, so left and right never look alike.</p></div></article>
+<article class="shot"><img src="img/bolts.jpg" alt="Ship low over a teal river between tall conifers, a green-engined pursuer beside it" loading="lazy"><div><h3>Green belongs to the enemy</h3><p>Nothing else in the frame is saturated green, so pursuers and incoming fire read instantly. Tall spruce frame the shot, and red and gold shrubs fill the floor. Loose leaves hang in the air as speed cues.</p></div></article>
+<article class="shot"><img src="img/wing.jpg" alt="Ship flying into fog towards a bright gap in the cliffs, an explosion on the left" loading="lazy"><div><h3>Fly towards the light</h3><p>The sun sits low and ahead, so fog, smoke and dust all glow on the way in. The cloud base hangs low and nearly white, which keeps dark ships visible against it.</p></div></article>
+<article class="shot"><img src="img/chaser.jpg" alt="View from a dark cockpit with yellow-green displays, the ship ahead in the gunsight" loading="lazy"><div><h3>Each side has its own light</h3><p>Displays in the pursuer's cockpit are yellow-green, and in yours they are red-orange. Its gunsight turns red the moment it fires. The target sits dead centre against the haze. Keep this split for your HUD: one colour for you, one for them.</p></div></article>
+</div></section>
+
+<style>
+#pal{background:#6b717c;color:#fff}#pal p{color:#fff}
+#sw{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0}@media(min-width:600px){#sw{grid-template-columns:repeat(4,minmax(0,1fr))}}@media(min-width:1000px){#sw{grid-template-columns:repeat(8,minmax(0,1fr))}}
+#sw button{height:150px;border-radius:0;padding:12px;text-align:left;display:flex;flex-direction:column;justify-content:flex-end;line-height:1.3}
+#sw small{font-size:14px;font-weight:400}
+</style>
+<section class="band" id="pal"><div class="in"><h2>Palette</h2>
+<p>The colours the scene's rock, foliage, haze and light are tuned to. Tap to copy.</p>
+<div id="sw"></div><p id="cp" role="status"></p></div></section>
+
+<style>
+#ships{background:#b1a195;color:#1c1a14}
+.views{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 24px}
+.views figure{margin:0}.views canvas{width:100%;height:auto}.views figcaption{font-size:15px}
+.views .big{grid-column:1/-1}
+.duo{display:grid;gap:36px}@media(min-width:900px){.duo{grid-template-columns:1.55fr 1fr}.views.f{grid-template-columns:1fr}}
+</style>
+<section class="band" id="ships"><div class="in"><h2>Two ships</h2>
+<p>Pale worn hull against dark forest for you, dark hull against bright cloud for them.</p>
+<div class="duo"><div class="views"><figure class="big"><canvas id="s34" width="1100" height="520"></canvas><figcaption>Player ship. Forward-swept wings with slats and flaps, twin turbines, canted fins, two long cannon.</figcaption></figure>
+<figure><canvas id="sT" width="640" height="640"></canvas><figcaption>Top, 12.2 m span</figcaption></figure><figure><canvas id="sS" width="640" height="640"></canvas><figcaption>Side</figcaption></figure></div>
+<div class="views f"><figure><canvas id="f34" width="720" height="520"></canvas><figcaption>Pursuer. Armoured core, three split fins at 120° with a cannon on each tip, one yellow-green engine.</figcaption></figure><figure><canvas id="fB" width="720" height="520"></canvas><figcaption>Rear, the view you see once it overshoots</figcaption></figure></div></div>
+</div></section>
+
+<style>
+#kit svg{width:100%;height:auto;display:block;background:#c5c4c6}
+#trees{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px}#trees figure{margin:0}#trees canvas{width:100%;height:auto;background:#5f6879}
+#trees figcaption{padding-top:8px;color:var(--soft);font-size:15px}
+</style>
+<section class="band" id="kit"><div class="in"><h2>Valley kit</h2>
+<p>A slice across the valley, drawn from the same height function the scene uses, to scale.</p>
+<svg id="cut" role="img" aria-label="Valley cross-section with flight band, tree line and cliffs"></svg>
+<div id="trees"><figure><canvas id="p1" width="300" height="360"></canvas><figcaption><b>Spruce</b><br>Tall, near-black green. About half the forest.</figcaption></figure><figure><canvas id="p2" width="300" height="360"></canvas><figcaption><b>Gold larch</b><br>The main colour, mixed tree by tree with spruce.</figcaption></figure><figure><canvas id="p3" width="300" height="360"></canvas><figcaption><b>Russet larch</b><br>Accents inside the gold groves.</figcaption></figure><figure><canvas id="p4" width="300" height="360"></canvas><figcaption><b>Red shrub</b><br>Valley floor, along the gravel.</figcaption></figure></div>
+</div></section>
+
+<style>
+#num{background:var(--deep)}
+.two{display:grid;gap:30px}@media(min-width:900px){.two{grid-template-columns:1fr 1fr}}
+pre{margin:0;padding:18px;background:#0e0f0b;overflow-x:auto;font:14px/1.6 ui-monospace,Menlo,monospace}
+ul{margin:0;padding-left:20px;display:grid;gap:10px;max-width:66ch}
+</style>
+<section class="band" id="num"><div class="in"><h2>Numbers to start from</h2>
+<div class="two"><div style="display:grid;gap:12px;align-content:start"><pre id="code"></pre><button id="copy" style="justify-self:start;background:var(--gold);color:#1d1606">Copy</button></div>
+<ul><li><b>Speed feel.</b> Camera motion blur plus radial blur at the frame edges, with the craft kept sharp. On boost, widen the field of view too.</li>
+<li><b>Banking.</b> Roll the ship hard and the camera only a fifth as much. The horizon tilt sells the turn and stays comfortable.</li>
+<li><b>Haze.</b> Blue-grey away from the sun, paler towards it, and thinner with height. It separates the ridges and hides new tiles arriving.</li>
+<li><b>Height.</b> Fly a smooth line averaged over the ground ahead, at crown height, and add the player's climb on top. Never trace individual trees: it reads as nervous.</li><li><b>Treetops.</b> Trunks stay planted. Only the top third leans and shivers as a craft passes, then settles. Bending whole trees looks comical.</li><li><b>Wash.</b> Every craft shudders the wider forest, strips leaves, and cuts a wake with spray when it is low over water.</li><li><b>Cockpits.</b> The frame of the canopy throws hard moving shadows across worn paint, the displays light their own surroundings, and the head lags a touch behind the airframe. Those three sell it more than detail does.</li><li><b>Fire.</b> A fireball is a volume, not a picture: white-hot for a tenth of a second, orange in the creases for one, then black smoke lit by the sun. Nearby trees burn from the base up, light the forest around them, and leave scorched ground.</li><li><b>River.</b> See the bed in the shallows and teal in the deep, with white water only where it runs fast. Reflections pick up cliffs, trees and passing ships.</li><li><b>Bunkers.</b> Black stone and iron in clearings, lit by thin amber slits. Space them out so each one is an event.</li><li><b>Fog.</b> Banks lie along the river in places. Every craft leaves a tunnel of clear air with rolled edges that heals over a few seconds.</li><li><b>Clouds.</b> One density function drives both the clouds you see and the shadows they cast, so the pools of light always match the sky.</li>
+<li><b>Signature move.</b> Let the guns swing backwards. With two pursuers on your tail, a rear-fire button is worth more than a bigger gun.</li>
+<li><b>Cold open.</b> Start under the trees looking up, with birdsong for a few seconds, then the fly-past. The "Ground" view above is that shot.</li>
+<li><b>Light.</b> One low sun ahead and to the left, broken up by real cloud shadows. Pools of gold against dark forest are what make it feel cinematic.</li><li><b>Performance.</b> Distant trees are painted cards, and only the nearest are full 3D. Ground far away uses a simpler shader, new forest is built in slices, and the resolution settles by itself. Everything is in the Options panel.</li></ul></div>
+</div></section>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script>
+// Saved choices. Texture detail is needed before the textures are painted, so it is read first
+var SAVE={};try{SAVE=JSON.parse(localStorage.getItem('valley-options')||'{}')||{}}catch{}
+if(SAVE.tex!=null)var VALLEY_HI=SAVE.tex==='high';
+</script><script src="valley.js"></script><script src="pits.js" async></script>
+<script>{
+const $=i=>document.getElementById(i);
+const SW=[['#f9f6f1','Cloud, lit'],['#c5c4c6','Open sky'],['#5f6879','Valley haze'],['#6b717c','Far cliff'],['#b1a195','Cliff in sun'],['#4b4c54','Cliff in shade'],['#887b70','Scree'],['#ae8946','Larch in sun'],['#735937','Larch, average'],['#744b23','Russet'],['#684330','Red shrub'],['#5f532c','Green larch'],['#20211b','Spruce shade'],['#eb984a','Explosion'],['#e32d06','Your displays'],['#a69a4a','Pursuer displays']];
+const dark=h=>{const n=parseInt(h.slice(1),16);return (n>>16)*.3+(n>>8&255)*.59+(n&255)*.11<125};
+$('sw').innerHTML=SW.map(([h,n])=>`<button data-h="${h}" style="background:${h};color:${dark(h)?'#fff':'#15140f'}">${n}<small>${h}</small></button>`).join('');
+const copy=(t,done)=>{try{navigator.clipboard.writeText(t).then(()=>done('Copied'),()=>done('Copying is blocked here'))}catch{done('Copying is blocked here')}};
+$('sw').onclick=e=>{const b=e.target.closest('button');if(b)copy(b.dataset.h,m=>$('cp').textContent=m+(m==='Copied'?' '+b.dataset.h:''))};
+
+const fail=err=>{console.error(err);$('sky').style.display='none';$('bar').style.display='none';$('msg').textContent='The live scene needs WebGL 2, which is not available here. The rest of the sheet still works.'};
+try{
+  const T=TUNE;
+  $('code').textContent=`const TUNE = {
+  cruise: ${T.cruise},       // m/s
+  boost: ${T.boost},
+  strafeX: ${T.strafeX},       // m/s at full stick
+  strafeY: ${T.strafeY},
+  bank: ${T.bank},        // radians
+  pitch: ${T.pitch},
+  chaseBack: ${T.chaseBack},     // camera, m
+  chaseUp: ${T.chaseUp},
+  fov: ${T.fov},
+  fovBoost: ${T.fovBoost},
+  chunk: ${T.chunk},        // tile length, m
+  chunks: ${T.chunks},
+  trees: ${T.trees},       // per tile
+  treesPhone: ${T.treesPhone},
+  near: ${T.near},          // full 3D trees, m
+  shutter: 1/${Math.round(1/T.shutter)},     // motion blur, s
+  haze: ${T.haze},     // per metre
+  lowOver: ${T.lowOver},      // flight line over the stream, m
+  treeOver: ${T.treeOver},     // and over forest
+  glide: ${T.glide},       // terrain averaging, s
+  cloudBase: ${T.cloudBase},   // m
+  cloudDepth: ${T.cloudDepth},
+  washRadius: ${T.washRadius},   // m
+  wash: ${T.wash},          // strength
+};`;
+  $('copy').onclick=()=>copy($('code').textContent,m=>{$('copy').textContent=m;setTimeout(()=>$('copy').textContent='Copy',1600)});
+
+  // Cross-section from the real height function
+  const Z=-2950,c=Valley.centre(Z),K=.62,X=u=>500+u*K,Y=y=>470-y*K,G0=u=>Valley.ground(c+u,Z),wl=Valley.profile(Z,-1).W,wr=Valley.profile(Z,1).W;let d='',tr='';
+  for(let u=-806;u<=806;u+=5)d+=`${d?'L':'M'}${X(u).toFixed(1)} ${Y(G0(u)).toFixed(1)}`;
+  for(let u=-wl;u<=wr;u+=11){if(Math.abs(u)<24)continue;const y=G0(u),s=(15+Math.abs(Math.sin(u*9))*14)*K,f=['#2e3329','#ae8946','#2e3329','#6c683c','#97683a'][Math.abs(Math.round(u/11)*3)%5];tr+=`<path d="M${X(u)-3} ${Y(y)}L${X(u)} ${Y(y)-s}L${X(u)+3} ${Y(y)}Z" fill="${f}"/>`}
+  const lab=(x,y,t,a='middle',f='#1c1a14')=>`<text x="${x}" y="${y}" text-anchor="${a}" font-size="19" font-weight="600" fill="${f}">${t}</text>`,tl=Math.round(G0(wr-4)/10)*10;
+  $('cut').setAttribute('viewBox',innerWidth<620?'215 40 570 470':'0 0 1000 510');
+  $('cut').innerHTML=`<path d="${d}L1003 510L0 510Z" fill="#6b645c"/>${tr}<path d="M${X(-120)} ${Y(52)}H${X(120)}" stroke="#e32d06" stroke-width="3"/>`
+    +lab(500,Y(66),'Usual flight line')+lab(500,Y(tl)-34,`Forest reaches about ${tl} m`)+lab(500,Y(420),'Rock faces above, up to several hundred metres')+lab(500,498,'Stream and gravel','middle','#fff');
+
+  const cv=$('sky'),R=new THREE.WebGLRenderer({canvas:cv,antialias:false,powerPreference:'high-performance'});
+  if(!R.capabilities.isWebGL2)throw new Error('WebGL 2 needed');
+  const phone=matchMedia('(pointer:coarse)').matches||innerWidth<700,top=$('top'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let G=null,st={},seen=true,last=0,run=!still;const dpr=Math.min(devicePixelRatio||1,3);
+  // ---- Options: one table drives the panel, the saved choices and the renderer ----
+  const LV=['low','medium','high','ultra'],pick4=(k,a)=>v=>{const o=QUALITY[LV[v]];return Object.fromEntries(k.map(n=>[n,(a&&a[n]?a[n][v]:o[n])]))},off=(f,z)=>v=>v?f(v-1):z;
+  const L4=['Low','Medium','High','Ultra'],O4=['Off',...L4];
+  const OPT=[
+    ['Performance'],
+    ['preset','Preset',['Low','Medium','High','Ultra','Custom']],
+    ['fps','Frame rate',['Automatic','60 fps','Steady 30 fps','As fast as possible']],
+    ['auto','Adjust resolution by itself','check'],
+    ['res','Resolution','range',35,200,5],
+    ['meter','Show frame rate','check'],
+    ['World'],
+    ['trees','Tree density',['Sparse','Medium','Dense','Full'],pick4(['trees'])],
+    ['near','Tree detail distance',L4,pick4(['near','nn'])],
+    ['view','View distance',L4,pick4(['view'])],
+    ['tex','Texture and model detail',['Standard','High']],
+    ['wave','Water detail',['Low','Medium','High'],v=>({wave:v+2})],
+    ['refl','Water reflections',O4,off(v=>({refl:[5,9,17,26][v]}),{refl:0})],
+    ['fx','Leaves, sparks and debris',['Fewer','Full'],v=>({fx:v})],
+    ['fire','Explosion detail',L4,pick4(['fire','vols'])],
+    ['Light and shadow'],
+    ['hull','Ship shadow resolution',['Off','256','384','640','1024'],v=>({hull:[0,256,384,640,1024][v]})],
+    ['cs','Cloud shadow resolution',['128','192','288','384'],v=>({cs:[128,192,288,384][v],lazy:[6,4,3,1][v]})],
+    ['cloud','Volumetric clouds',O4,off(pick4(['cloud','cloudL','cloudDiv','fog']),{cloud:0})],
+    ['vf','Valley fog',O4,off(pick4(['vf']),{vf:0})],
+    ['rays','Light shafts',O4,off(v=>({rays:[7,10,18,26][v]}),{rays:0})],
+    ['Lens and film'],
+    ['hdr','HDR output',['Off','Soft','Normal','Strong']],
+    ['aa','Edge smoothing',['Off','Fast','Supersampled','Supersampled + 4x'],v=>({aa:v?1:0,taa:v>1?1:0,msaa:v>2?4:0})],
+    ['sharp','Sharpness','range',0,100,5,v=>({sharp:v/100})],
+    ['mb','Motion blur',['Off','Subtle','Normal','Strong'],v=>({mb:[0,.55,1,1.6][v]})],
+    ['taps','Blur quality',L4,pick4(['taps'])],
+    ['rb','Radial speed blur','check'],['dof','Depth of field','check'],['bloom','Glow','range',0,150,10,v=>({bloom:v/100})],['flare','Lens flare','check'],['streak','Light streaks','check'],['ca','Colour fringing','check'],['grain','Film grain','range',0,150,10,v=>({grain:v/100})],['shake','Camera shake','range',0,150,10,v=>({shake:v/100})],['bars','Widescreen bars in Film cuts','check']];
+  const PR=[{trees:0,near:0,view:0,wave:0,refl:0,fx:0,fire:0,hull:0,cs:0,cloud:1,vf:1,rays:0,aa:2,taps:0,res:70},{trees:1,near:1,view:1,wave:1,refl:2,fx:0,fire:1,hull:2,cs:1,cloud:2,vf:2,rays:2,aa:2,taps:1,res:100},{trees:2,near:2,view:2,wave:1,refl:3,fx:1,fire:2,hull:3,cs:2,cloud:3,vf:3,rays:3,aa:2,taps:2,res:phone?125:Math.min(125,Math.round(dpr*20)*5)},{trees:3,near:3,view:3,wave:2,refl:4,fx:1,fire:3,hull:4,cs:3,cloud:4,vf:4,rays:4,aa:3,taps:3,res:Math.min(150,Math.round(dpr*20)*5)}];
+  const base=()=>({preset:phone?1:2,fps:0,auto:1,meter:0,sharp:35,mb:2,rb:1,dof:1,bloom:100,flare:1,streak:1,ca:1,grain:100,shake:100,bars:1,hdr:0,...PR[phone?1:2]});
+  if(!SAVE.v){delete SAVE.aa;delete SAVE.res}let S={...base(),...SAVE,v:2};delete S.tex;const texNow=typeof VALLEY_HI==='boolean'?+VALLEY_HI:phone?0:1;
+  const LIVE=['mb','rb','bloom','flare','streak','dof','ca','grain','shake','bars','aa','sharp'];
+  const conf=()=>{const q={};for(const o of OPT){if(o.length<3||S[o[0]]==null)continue;const f=o[o.length-1];if(typeof f==='function')Object.assign(q,f(+S[o[0]]));else if(o[2]==='check')q[o[0]]=+S[o[0]]}return q};
+  const keep=()=>{try{localStorage.setItem('valley-options',JSON.stringify({...S,...(SAVE.tex!=null?{tex:SAVE.tex}:{})}))}catch{}};
+  let res=S.res/100,ceil=res,cap30=false,avg=0;
+  const fit=()=>{if(!G)return;const w=top.clientWidth,h=top.clientHeight,out=Math.min(dpr,Math.max(res,phone?2:1));if(R.getPixelRatio()!==out)R.setPixelRatio(out);const c=R.getSize(new THREE.Vector2());if(c.x!==w||c.y!==h||cv.width!==Math.floor(w*out))R.setSize(w,h,false);G.resize(w,h,res);if(!run||!seen){G.step(.001);paint()}};
+  // ---- HDR. WebGL canvases stop at white, so the finished frame is handed to a WebGPU canvas that may go brighter ----
+  const PEAK=[1,2.2,4,7],H=window.HDR={on:false,busy:false,k:1};let note='';
+  const hdrShow=()=>{$('hdr').setAttribute('aria-pressed',H.on);$('hdrv').hidden=!H.on};
+  const tell=t=>{note=t;$('msg').textContent=t;$('stat').textContent=t;clearTimeout(H.tt);H.tt=setTimeout(()=>{if($('msg').textContent===t)$('msg').textContent=''},6500)};
+  const hdrOff=t=>{H.on=false;H.k=1;S.hdr=0;if(G)G.hdr(1);keep();show();hdrShow();if(t)tell(t)};
+  const hdrOn=async quiet=>{ if(H.busy)return;H.busy=true;try{
+      if(!navigator.gpu)throw new Error('This browser or app view has no WebGPU, which HDR needs. Try the page in Chrome.');
+      if(!H.dev){const a=await navigator.gpu.requestAdapter();if(!a)throw new Error('No WebGPU graphics device is available here, so HDR cannot run.');H.dev=await a.requestDevice();H.dev.lost.then(()=>{H.dev=H.pipe=null;if(H.on)hdrOff('HDR stopped because the graphics device was reset.')});
+        H.ctx=$('hdrv').getContext('webgpu');if(!H.ctx)throw new Error('HDR output could not start in this view.');H.ctx.configure({device:H.dev,format:'rgba16float',alphaMode:'opaque',toneMapping:{mode:'extended'}});
+        const got=H.ctx.getConfiguration?.();if(got&&got.toneMapping?.mode!=='extended')throw new Error('This browser cannot show colours brighter than white in a canvas yet.');
+        const m=H.dev.createShaderModule({code:`@group(0) @binding(0) var t:texture_2d<f32>;@group(0) @binding(1) var<uniform> k:vec4f;
+          @vertex fn v(@builtin(vertex_index) i:u32)->@builtin(position) vec4f{var p=array<vec2f,3>(vec2f(-1.,-1.),vec2f(3.,-1.),vec2f(-1.,3.));return vec4f(p[i],0.,1.);}
+          @fragment fn f(@builtin(position) p:vec4f)->@location(0) vec4f{return vec4f(textureLoad(t,vec2i(p.xy),0).rgb*k.x,1.);}`});
+        H.pipe=await H.dev.createRenderPipelineAsync({layout:'auto',vertex:{module:m,entryPoint:'v'},fragment:{module:m,entryPoint:'f',targets:[{format:'rgba16float'}]},primitive:{topology:'triangle-list'}});H.buf=H.dev.createBuffer({size:16,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST}) }
+      if(!+S.hdr)S.hdr=2;H.k=G.hdr(PEAK[+S.hdr]);H.on=true;hdrShow();keep();show();paint();
+      if(!quiet)tell(matchMedia('(dynamic-range: high)').matches?'HDR on. Sun, fire and bolts can now go brighter than white.':'HDR is running, but this screen reports standard range, so you may see no difference.');
+    }catch(e){H.on=false;const t=String(e&&e.message||e);hdrOff(quiet?'':/HDR|WebGPU|canvas/.test(t)?t:'HDR could not start here: '+t.slice(0,90))}H.busy=false };
+  const present=()=>{ const d=H.dev,c=$('hdrv'),w=cv.width,h=cv.height;if(!d||!H.pipe)return;try{if(c.width!==w||c.height!==h||!H.tex){c.width=w;c.height=h;H.tex?.destroy();H.tex=d.createTexture({size:[w,h],format:'rgba8unorm',usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_DST|GPUTextureUsage.RENDER_ATTACHMENT});H.bind=d.createBindGroup({layout:H.pipe.getBindGroupLayout(0),entries:[{binding:0,resource:H.tex.createView()},{binding:1,resource:{buffer:H.buf}}]})}
+      d.queue.writeBuffer(H.buf,0,new Float32Array([H.k,0,0,0]));d.queue.copyExternalImageToTexture({source:cv},{texture:H.tex},[w,h]);const e=d.createCommandEncoder(),r=e.beginRenderPass({colorAttachments:[{view:H.ctx.getCurrentTexture().createView(),loadOp:'clear',storeOp:'store',clearValue:[0,0,0,1]}]});r.setPipeline(H.pipe);r.setBindGroup(0,H.bind);r.draw(3);r.end();d.queue.submit([e.finish()])}catch(e){hdrOff('HDR stopped: '+String(e.message||e).slice(0,80))} };
+  const paint=()=>{G.draw();if(H.on)present()};
+  const shot=(id,o,dir,size,up)=>Valley.studio(R,o,$(id),dir,size,up);
+  const start=()=>{ try{
+    G=window.G=Valley.create(R,{phone,q:conf()});st=G.st;Object.assign(st,{z:-3000,y:Valley.ground(Valley.centre(-3000)+6,-3000)+48});
+    shot('s34',Valley.makeShip,[-.75,.55,-1],15.5);shot('sT',Valley.makeShip,[0,1,0],14.5,[0,0,-1]);shot('sS',Valley.makeShip,[1,.08,0],15.5);
+    shot('f34',Valley.makeFoe,[-.8,.45,-1],13.5);shot('fB',Valley.makeFoe,[.45,.3,1],13.5);
+    fit();G.step(.016);G.step(.016);paint();$('msg').textContent='';
+    const sizeWatch=new ResizeObserver(fit);sizeWatch.observe(top);const seenWatch=new IntersectionObserver(e=>{seen=e[0].isIntersecting});seenWatch.observe(top);requestAnimationFrame(loop);
+    ready();
+  }catch(e){fail(e)} };
+  // Rebuild the world with new settings, carrying the flight over
+  const rebuild=()=>{const o=G,a=o.st;try{o.dispose();G=window.G=Valley.create(R,{phone,q:conf()});const b=G.st;for(const k of ['z','u','y','vx','vy','speed','auto','view','cine','cut','shotN','fire','t','F','FV','alt','fresh','head'])b[k]=a[k];st=b;if(H.on)H.k=G.hdr(PEAK[+S.hdr]);fit();G.step(.016);paint()}catch(e){fail(e)}};
+  let mark=0,sum=0,n=0,calm=0,tick=0,seenAt=0,hz=16;
+  const loop=t=>{requestAnimationFrame(loop);const goal=S.fps==2||cap30&&S.fps==0?30:S.fps==3?0:60;const gap=t-seenAt;seenAt=t;if(gap>4)hz=Math.min(hz*1.003,gap); // the screen's own refresh time
+    if(goal===30&&t-last<27||goal===60&&hz<9.6&&t-last<13)return;
+    const raw=(t-last)/1000||0,dt=Math.min(.05,raw);last=t;if(!seen||!run||window.HOLD){sum=n=0;return}stick();G.step(dt);paint();if(raw>1)return;
+    sum+=raw;n++;if(t-mark<900||n<12&&t-mark<2600)return;avg=sum/n;mark=t;sum=n=0;tick++;
+    if(S.meter||!$('panel').hidden){const f=Math.round(1/avg);$('fps').textContent=f+' fps';$('stat').textContent=`${f} fps at ${Math.round(cv.clientWidth*res)} × ${Math.round(cv.clientHeight*res)}${S.auto?', resolution adjusts itself':''}${cap30&&S.fps==0?'. Holding a steady 30 because 60 was out of reach':''}.`}
+    if(!S.auto||S.fps==3)return; // aim straight for the size that fits, then leave it alone
+    const want=1/(goal||60),floor=phone?.5:.6;
+    const top_=S.res/100*(phone?1.6:1.25);if(avg>want*1.14){if(calm<14)ceil=Math.max(floor,res*.9);calm=0;if(res>floor+.01){res=Math.max(floor,res*Math.max(.72,Math.sqrt(want/avg)*.97));fit()}else if(S.fps==0&&!cap30&&avg>.0225){cap30=true;res=Math.min(S.res/100,floor*1.35);ceil=S.res/100;fit()}}
+    else if(++calm>3&&avg<want*1.05&&res<Math.min(ceil,top_)-.02){res=Math.min(ceil,top_,res*1.12);calm=0;fit()}};
+  const card=(id,c,h)=>Valley.treeCard($(id),c,h);card('p1',0,'#4b5542');card('p2',2,'#c79a4c');card('p3',3,'#a5713f');card('p4',6,'#96493a');
+
+  // Controls: drag anywhere, or arrows / WASD, Space or Shift to boost
+  const keys={};let drag=null,flying=false;
+  function stick(){if(!flying)return;const kx=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0),ky=(keys.ArrowUp||keys.KeyW?1:0)-(keys.ArrowDown||keys.KeyS?1:0);
+    st.sx=drag?drag.x:kx;st.sy=drag?drag.y:ky;st.boost=!!(keys.Space||keys.ShiftLeft||keys.ShiftRight||keys.btn)}
+  const setFly=f=>{flying=f;run=true;st.auto=!f;st.boost=false;top.classList.toggle('fly',f);$('take').textContent=f?'Hand back':'Take the stick';for(const k in keys)keys[k]=0;drag=null;
+    $('msg').textContent=f?(matchMedia('(pointer:coarse)').matches?'Drag anywhere to steer. Hold Boost to go faster.':'Arrows, WASD or drag to steer. Hold Space to boost.'):'';if(f)setTimeout(()=>{if(flying)$('msg').textContent=''},4500)};
+  const pick=n=>{run=true;if(n==='foepit'&&!st.fire){st.fire=true;$('fire').setAttribute('aria-pressed',true)}G.setView(n);document.querySelectorAll('.v').forEach(o=>o.setAttribute('aria-pressed',o.dataset.v===n))};
+  $('take').onclick=e=>{if(!G)return;setFly(!flying);if(flying&&!['chase','nose','side','pilot','rear','wing','crane'].includes(st.view)||st.cine)pick('chase');e.currentTarget.blur()};
+  addEventListener('keydown',e=>{if(!flying||!$('panel').hidden)return;if(e.code==='Escape')return setFly(false);if(/^(Arrow|Key[WASD]$|Space|Shift)/.test(e.code)&&!(e.code==='Space'&&document.activeElement.tagName==='BUTTON')){keys[e.code]=1;e.preventDefault()}});
+  addEventListener('keyup',e=>{keys[e.code]=0});addEventListener('blur',()=>{for(const k in keys)keys[k]=0;drag=null});
+  cv.onpointerdown=e=>{if(!flying)return;cv.setPointerCapture(e.pointerId);drag={id:e.pointerId,ox:e.clientX,oy:e.clientY,x:0,y:0}};
+  cv.onpointermove=e=>{if(!drag||e.pointerId!==drag.id)return;const q=v=>Math.max(-1,Math.min(1,v/80));drag.x=q(e.clientX-drag.ox);drag.y=q(drag.oy-e.clientY)};
+  cv.onpointerup=cv.onpointercancel=e=>{if(drag&&e.pointerId===drag.id)drag=null};
+  // ---- Panel ----
+  $('rows').innerHTML=OPT.map(o=>{if(o.length===1)return `<h3>${o[0]}</h3>`;const [k,n,t]=o,id='o-'+k;return `<div class="row"><label for="${id}">${n}${t==='range'?`<output id="v-${k}"></output>`:''}</label>${t==='check'?`<input type="checkbox" id="${id}">`:t==='range'?`<input type="range" id="${id}" min="${o[3]}" max="${o[4]}" step="${o[5]}">`:`<select id="${id}">${t.map((x,i)=>`<option value="${i}">${x}</option>`).join('')}</select>`}</div>`}).join('');
+  const show=()=>{for(const o of OPT){if(o.length<3)continue;const e=$('o-'+o[0]),v=o[0]==='tex'?(SAVE.tex!=null?+(SAVE.tex==='high'):texNow):S[o[0]];if(o[2]==='check')e.checked=!!+v;else e.value=v;if(o[2]==='range')$('v-'+o[0]).textContent=v+'%'}$('fps').hidden=!+S.meter};
+  let later=0;const change=k=>{const live=LIVE.includes(k)&&!(k==='aa'&&(G.q.msaa>0)!==(S.aa==3));if(['fps','auto','res'].includes(k)){cap30=false;res=S.res/100;ceil=res;calm=0;fit()}else if(k==='hdr'){if(!+S.hdr)hdrOff();else if(H.on)H.k=G.hdr(PEAK[+S.hdr]);else hdrOn()}else if(k!=='meter'){if(live)Object.assign(G.q,conf());else{clearTimeout(later);$('stat').textContent='Applying…';later=setTimeout(rebuild,350)}}keep();show()};
+  const onOpt=e=>{const k=e.target.id.slice(2),o=OPT.find(o=>o[0]===k);if(!o||!G)return;const v=e.target.type==='checkbox'?+e.target.checked:+e.target.value;
+    if(k==='tex'){SAVE.tex=v?'high':'standard';keep();$('stat').textContent='Texture detail changes the next time you open the sheet.';return}
+    S[k]=v;if(k==='preset'){if(v<4){Object.assign(S,PR[v]);res=S.res/100;ceil=res;cap30=false;fit();change('trees')}else{keep();show()}return}if(PR[0][k]!=null&&k!=='res')S.preset=4;change(k)};
+  $('rows').addEventListener('change',onOpt);$('rows').addEventListener('input',e=>{if(e.target.type==='range'&&(LIVE.includes(e.target.id.slice(2))))onOpt(e)});
+  const openP=o=>{$('panel').hidden=!o;$('opt').setAttribute('aria-expanded',o);if(o){show();$('opx').focus()}else $('opt').focus({preventScroll:true})};
+  $('opt').onclick=()=>openP($('panel').hidden);$('opx').onclick=()=>openP(false);$('panel').addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();openP(false)}});
+  $('ore').onclick=()=>{S={...base(),v:2};delete SAVE.tex;res=S.res/100;ceil=res;cap30=false;if(H.on)hdrOff();fit();change('trees')};
+  // ---- Full screen film: landscape, no controls, Film cuts. Where the phone refuses to turn, the picture is turned instead ----
+  const root=document.documentElement;let film=false,real=false,back='cinema',lock=null,idle=0,scroll0=0;
+  const frame=()=>{if(!film)return;const w=innerWidth,h=innerHeight,turn=h>w;top.classList.toggle('turn',turn);top.style.setProperty('--w',w+'px');top.style.width=(turn?h:w)+'px';top.style.height=(turn?w:h)+'px'};
+  const wakeUp=()=>{top.classList.add('wake');clearTimeout(idle);idle=setTimeout(()=>top.classList.remove('wake'),2600)};
+  const filmOn=async()=>{if(!G||film)return;film=true;real=false;scroll0=scrollY;if(flying)setFly(false);back=document.querySelector('.v[aria-pressed=true]')?.dataset.v||'cinema';$('panel').hidden=true;$('opt').setAttribute('aria-expanded',false);root.classList.add('film');pick('cinema');frame();wakeUp();$('unfilm').focus({preventScroll:true});
+    try{await root.requestFullscreen({navigationUI:'hide'});real=true}catch{}
+    if(!film){if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});return}
+    try{await screen.orientation.lock('landscape')}catch{}
+    try{lock=await navigator.wakeLock.request('screen')}catch{}
+    if(!film&&lock){lock.release().catch(()=>{});lock=null}frame()};
+  const filmOff=()=>{if(!film)return;film=false;clearTimeout(idle);root.classList.remove('film');top.classList.remove('turn','wake');top.style.width=top.style.height='';try{screen.orientation.unlock()}catch{}if(lock){lock.release().catch(()=>{});lock=null}
+    if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});scrollTo(0,scroll0);pick(back);$('film').focus({preventScroll:true})};
+  $('film').onclick=filmOn;$('unfilm').onclick=e=>{e.stopPropagation();filmOff()};
+  addEventListener('resize',frame);document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement)frame();else if(film&&real)filmOff()});
+  top.addEventListener('pointerdown',()=>{if(film)wakeUp()});top.addEventListener('pointermove',e=>{if(film&&e.pointerType==='mouse')wakeUp()});addEventListener('keydown',e=>{if(!film)return;if(e.key==='Escape')filmOff();else wakeUp()});
+  const ready=()=>{show();
+  $('hdr').onclick=e=>{e.currentTarget.blur();if(H.on)hdrOff('HDR off.');else hdrOn()};if(+S.hdr)hdrOn(true);
+  const b=$('boost');b.onpointerdown=e=>{keys.btn=1;try{b.setPointerCapture(e.pointerId)}catch{}};b.onpointerup=b.onpointercancel=()=>{keys.btn=0};b.oncontextmenu=e=>e.preventDefault();
+  document.querySelectorAll('.v').forEach(v=>v.onclick=()=>{pick(v.dataset.v);v.blur()});
+  G.setView('cinema');
+  $('fire').onclick=e=>{run=true;st.fire=!st.fire;e.currentTarget.setAttribute('aria-pressed',st.fire);e.currentTarget.blur()};
+  };
+  requestAnimationFrame(()=>setTimeout(start,30));
+}catch(err){fail(err)}
+}</script>
+</body></html>
